@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src http://127.0.0.1:*; img-src 'self' data: blob: http://127.0.0.1:*; media-src 'self' blob: http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carbon Audio Studio — AI Ses Temizleme ve Düzenleme Stüdyosu</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Custom Dark Studio Titlebar -->
+  <header class="titlebar" id="titlebar">
+    <div class="titlebar-brand">
+      <div class="brand-logo">
+        <span class="brand-wave"></span>
+      </div>
+      <span class="brand-title">CARBON <strong>AUDIO STUDIO</strong></span>
+      <span class="brand-badge">STUDIO AI 48 kHz</span>
+    </div>
+
+    <nav class="workspace-tabs">
+      <button class="ws-tab active" data-tab="editor" id="tabBtnEditor">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h3l3-8 4 16 4-11 3 3h3"/></svg>
+        Stüdyo Editör
+      </button>
+      <button class="ws-tab" data-tab="batch" id="tabBtnBatch">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="11" width="18" height="5" rx="1"/><path d="M7 19h10"/></svg>
+        Toplu İşleme (Batch)
+      </button>
+    </nav>
+
+    <div class="titlebar-right">
+      <div class="engine-pill" id="engineStatusPill">
+        <span class="status-dot"></span>
+        <span id="engineStatusText">AI Motoru Bağlanıyor...</span>
+      </div>
+      <div class="win-controls" id="winControls">
+        <button class="win-btn" id="btnMin" title="Küçült">&#8211;</button>
+        <button class="win-btn" id="btnMax" title="Tam Ekran">&#9633;</button>
+        <button class="win-btn win-close" id="btnClose" title="Kapat">&#10005;</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Top Action & Transport Toolbar -->
+  <section class="top-toolbar" id="editorToolbar">
+    <div class="toolbar-group">
+      <button class="tool-btn primary-subtle" id="btnOpenFile" title="Ses veya Video Dosyası Aç (WAV, MP3, M4A, FLAC, MP4, MKV, MOV)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Dosya / Video Aç
+      </button>
+      <input type="file" id="hiddenFileInput" accept="audio/*,video/*,.mkv,.flac,.wav,.mp3,.m4a,.mp4,.mov,.ogg" hidden />
+
+      <button class="tool-btn record-trigger" id="btnOpenRecorder" title="Mikrofondan Doğrudan 48kHz Stüdyo Kaydı Al (R)">
+        <span class="rec-dot"></span>
+        Mikrofon Kaydı
+      </button>
+    </div>
+
+    <!-- Transport Controls -->
+    <div class="toolbar-group transport-group">
+      <button class="icon-btn" id="btnRewind" title="Başa Sar (Home)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+      </button>
+      <button class="play-btn" id="btnPlayPause" title="Oynat / Duraklat (Boşluk Tuşu)">
+        <svg id="iconPlay" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="iconPause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="display:none"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnStop" title="Durdur">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+      </button>
+      <button class="icon-btn" id="btnLoop" title="Seçili Bölümü Döngüde Çal (L)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      </button>
+
+      <div class="timecode-box">
+        <span id="currentTimeText">00:00.00</span>
+        <span class="time-sep">/</span>
+        <span id="totalTimeText">00:00.00</span>
+      </div>
+    </div>
+
+    <!-- Real-Time Zero-Latency A/B Compare Switch -->
+    <div class="toolbar-group ab-group">
+      <span class="ab-label">ANLIK KARŞILAŞTIR (A):</span>
+      <div class="ab-toggle" id="abToggleGroup">
+        <button class="ab-btn active" data-mode="original" id="btnListenOriginal">Öncesi (Ham)</button>
+        <button class="ab-btn" data-mode="processed" id="btnListenProcessed" disabled>✨ Sonrası (AI Temiz)</button>
+      </div>
+    </div>
+
+    <!-- Export Actions -->
+    <div class="toolbar-group export-group">
+      <select id="exportFormatSelect" class="studio-select" title="Dışa Aktarma Formatı">
+        <option value="wav">WAV (24-Bit Stüdyo)</option>
+        <option value="mp3">MP3 (320 kbps)</option>
+        <option value="flac">FLAC (Kayıpsız)</option>
+        <option value="m4a">M4A (256 kbps AAC)</option>
+        <option value="mp4" id="optExportVideo" disabled>🎬 Videoya Göm (MP4)</option>
+      </select>
+      <button class="tool-btn export-btn" id="btnExport" disabled title="Dışa Aktar (Ctrl+S)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Dışa Aktar
+      </button>
+    </div>
+  </section>
+
+  <!-- MAIN STUDIO WORKSPACE (EDITOR VIEW) -->
+  <main class="studio-grid" id="viewEditor">
+    <!-- LEFT DOCK: One-Click AI Profiles & Custom Presets -->
+    <aside class="left-dock">
+      <div class="hero-clean-card">
+        <button class="btn-magic-clean" id="btnOneClickClean" disabled>
+          <span class="magic-sparkle">✦</span>
+          <div class="magic-btn-text">
+            <strong>TEK TUŞLA SESİ TEMİZLE</strong>
+            <small id="activePresetSubtext">Podcast Stüdyo Pro profili ile</small>
+          </div>
+        </button>
+        <label class="auto-clean-check">
+          <input type="checkbox" id="chkAutoCleanOnLoad" checked />
+          <span>Dosya veya kayıt gelince <b>otomatik temizle</b></span>
+        </label>
+      </div>
+
+      <div class="dock-section-header">
+        <span>AKILLI PROFİLLER</span>
+        <button class="btn-save-preset" id="btnOpenSavePreset" title="Sağ paneldeki mevcut ayarlarınızı yeni bir profil olarak kaydedin">
+          + Profil Kaydet
+        </button>
+      </div>
+      <div class="preset-list" id="presetList"></div>
+    </aside>
+
+    <!-- CENTER WORKSPACE: Waveform + Spectrogram + Edit Strip + Metrics -->
+    <section class="center-stage">
+      <!-- Waveform Edit & View Bar -->
+      <div class="edit-strip">
+        <div class="edit-tools">
+          <button class="mini-btn" id="btnUndo" disabled title="Geri Al (Ctrl+Z)">↩ Geri</button>
+          <button class="mini-btn" id="btnRedo" disabled title="İleri Al (Ctrl+Y)">↪ İleri</button>
+          <span class="v-divider"></span>
+          <button class="mini-btn" id="btnDeleteSel" disabled title="Seçili aralığı kesip çıkarır (Delete)">✂ Seçimi Sil</button>
+          <button class="mini-btn" id="btnTrimSel" disabled title="Sadece seçili aralığı bırakır">📐 Seçime Kırp</button>
+          <button class="mini-btn" id="btnSilenceSel" disabled title="Seçili aralığı tamamen susturur">🔇 Sustur</button>
+          <button class="mini-btn" id="btnFadeIn" disabled title="Yumuşak giriş (Fade In)">◢ Fade In</button>
+          <button class="mini-btn" id="btnFadeOut" disabled title="Yumuşak çıkış (Fade Out)">◣ Fade Out</button>
+          <span class="v-divider"></span>
+          <button class="mini-btn accent-outline" id="btnAutoSilence" disabled title="Konuşma aralarındaki uzun boşlukları anında kısaltır">
+            ⚡ Boşlukları Kısalt
+          </button>
+        </div>
+
+        <div class="view-tools">
+          <button class="mini-btn active-pill" id="btnGhostDiff" title="Temizlenmiş dalga formunun arkasında silinen ham gürültü/nefes farkını hayalet çizgi olarak gösterir">
+            👻 Fark İzi
+          </button>
+          <div class="view-mode-pills">
+            <button class="vmode-btn active" data-vmode="dual" title="Dalga Formu + Spektrogram (Adobe Audition Çift Görünüm)">Dalga + Spektrum</button>
+            <button class="vmode-btn" data-vmode="wave">Dalga</button>
+            <button class="vmode-btn" data-vmode="spec">Spektrogram</button>
+          </div>
+          <div class="zoom-controls">
+            <button class="mini-btn" id="btnZoomOut" title="Uzaklaştır">−</button>
+            <span id="zoomLevelText">1.0x</span>
+            <button class="mini-btn" id="btnZoomIn" title="Yakınlaştır">+</button>
+            <button class="mini-btn" id="btnZoomReset" title="Tam Sığdır">Sığdır</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Display Area -->
+      <div class="canvas-stage" id="dropZone">
+        <!-- Empty Welcome / Drop Overlay -->
+        <div class="empty-overlay" id="emptyOverlay">
+          <div class="empty-card">
+            <div class="empty-icon">🎙️</div>
+            <h2>Ses veya Video Dosyanızı Buraya Sürükleyin</h2>
+            <p>
+              Podcast, YouTube seslendirmesi veya video kaydınızı (<b>WAV, MP3, M4A, FLAC, MP4, MKV, MOV</b>) bırakın.<br/>
+              Dip sesini, uğultuyu ve nefes gürültüsünü azaltın. İşlem öncesini ve sonrasını dinleyerek karşılaştırın.
+            </p>
+            <div class="empty-actions">
+              <button class="hero-action-btn primary" id="btnEmptyOpen">📂 Bilgisayardan Dosya Seç</button>
+              <button class="hero-action-btn record" id="btnEmptyRecord">🔴 Mikrofonla Kayıt Başlat</button>
+              <button class="hero-action-btn subtle" id="btnLoadDemo">🧪 Dip Sesli & Cızırtılı Test Kaydı Yükle</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Percentage Processing Overlay -->
+        <div class="processing-overlay" id="processingOverlay" style="display:none">
+          <div class="spinner-ring"></div>
+          <h3 id="processingTitle">Yapay Zeka Sesi Temizliyor...</h3>
+          <div class="progress-bar-wrap" id="progressBarWrap">
+            <div class="progress-bar-fill" id="progressBarFill" style="width: 0%"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="processingSub">Ses motoru hazırlanıyor...</span>
+            <strong id="processingPctText">0%</strong>
+          </div>
+        </div>
+
+        <!-- File Header Strip inside Canvas -->
+        <div class="track-header" id="trackHeader" style="display:none">
+          <div class="track-info">
+            <span class="file-chip" id="trackFilename">kayit.wav</span>
+            <span class="video-badge" id="trackVideoBadge" style="display:none">🎬 VİDEO SESİ</span>
+            <span class="mode-indicator orig" id="activeLayerBadge">ORİJİNAL HAM SES</span>
+          </div>
+          <div class="track-right-meta">
+            <span class="hover-time" id="hoverTimeReadout"></span>
+            <span class="selection-readout" id="selectionReadout">Seçim yok (Sürükleyerek aralık seçin)</span>
+          </div>
+        </div>
+
+        <!-- Dual High-DPI Interactive Timeline Canvas -->
+        <div class="timeline-wrapper" id="timelineWrapper">
+          <canvas id="timelineCanvas"></canvas>
+        </div>
+
+        <!-- Horizontal Scroll Bar -->
+        <div class="timeline-scrollbar" id="timelineScrollTrack" style="display:none">
+          <div class="timeline-scroll-thumb" id="timelineScrollThumb"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Studio Metrics & Live Stereo Level Meters -->
+      <div class="meters-footer">
+        <div class="metrics-cards">
+          <div class="metric-box">
+            <span class="m-label">DİP GÜRÜLTÜSÜ (NOISE FLOOR)</span>
+            <div class="m-values">
+              <span id="metricNoiseOrig">-- dB</span>
+              <span class="m-arrow" id="metricNoiseArrow" style="display:none">→</span>
+              <strong class="m-clean" id="metricNoiseProc" style="display:none">-- dB</strong>
+              <span class="m-delta" id="metricNoiseDelta" style="display:none"></span>
+            </div>
+          </div>
+
+          <div class="metric-box">
+            <span class="m-label">YAYIN SES SEVİYESİ (LUFS)</span>
+            <div class="m-values">
+              <span id="metricLufsOrig">-- LUFS</span>
+              <span class="m-arrow" id="metricLufsArrow" style="display:none">→</span>
+              <strong class="m-clean" id="metricLufsProc" style="display:none">-- LUFS</strong>
+            </div>
+          </div>
+
+          <div class="metric-box">
+            <span class="m-label">TEPE TAVANI (PEAK)</span>
+            <div class="m-values">
+              <span id="metricPeak">-- dBFS</span>
+            </div>
+          </div>
+
+          <div class="metric-box">
+            <span class="m-label">İŞLEM SÜRESİ</span>
+            <div class="m-values">
+              <span id="metricSpeed">Hazır</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Stereo VU Meters -->
+        <div class="vu-meter-panel">
+          <div class="vu-row">
+            <span class="vu-ch">L</span>
+            <div class="vu-track"><div class="vu-fill" id="vuFillL"></div></div>
+          </div>
+          <div class="vu-row">
+            <span class="vu-ch">R</span>
+            <div class="vu-track"><div class="vu-fill" id="vuFillR"></div></div>
+          </div>
+          <div class="vu-scale">
+            <span>-60</span><span>-36</span><span>-18</span><span>-6</span><span>0 dB</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT DOCK: Granular V5 AI Noise Reduction, Vocal Rider, EQ & Studio FX Rack -->
+    <aside class="right-dock">
+      <div class="fx-tabs">
+        <button class="fx-tab active" data-fxtab="clean">🧠 AI Temizlik</button>
+        <button class="fx-tab" data-fxtab="eq">🎚️ Ton & Denge</button>
+        <button class="fx-tab" data-fxtab="fx">🌊 Yankı & FX</button>
+      </div>
+
+      <!-- TAB 1: AI Noise, Mouth De-Smack, Mic De-Thump, Breath & De-Reverb -->
+      <div class="fx-pane active" id="fxPaneClean">
+        <div class="fx-card highlight-card">
+          <div class="fx-card-title">
+            <span>Yapay zekâ ile ses izolasyonu</span>
+            <span class="fx-val" id="val_ai_isolation">95%</span>
+          </div>
+          <p class="fx-hint">Konuşmanın arkasındaki sürekli gürültüyü azaltır.</p>
+          <input type="range" min="0" max="100" step="1" value="95" id="ctrl_ai_isolation" class="studio-slider" />
+
+          <label class="fx-switch-row">
+            <input type="checkbox" id="ctrl_ai_post_filter" />
+            <span><b>Çift AI Katmanı</b> (DPDFNet8 Ekstra Derin İzolasyon)</span>
+          </label>
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Konuşma Dışı Ses & Boşluk Kapısı</span>
+            <span class="fx-val" id="val_vad_gate_strength">76%</span>
+          </div>
+          <p class="fx-hint">Yutkunma, masa/sandalye ve mikrofon bırakma seslerini karartır.</p>
+          <input type="range" min="0" max="100" step="1" value="76" id="ctrl_vad_gate_strength" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Bağımsız Nefes Sesi Azaltıcı</span>
+            <span class="fx-val" id="val_breath_reduction">75%</span>
+          </div>
+          <p class="fx-hint">%0 doğal nefesleri korur. %85–100 arası nefesleri daha güçlü bastırır.</p>
+          <input type="range" min="0" max="100" step="1" value="75" id="ctrl_breath_reduction" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Ağız Şapırtısı, Darbe & Cızırtı Silici</span>
+            <span class="fx-val" id="val_declick_strength">72%</span>
+          </div>
+          <p class="fx-hint">Ağız seslerini, mikrofon darbelerini ve cızırtıyı azaltır.</p>
+          <input type="range" min="0" max="100" step="1" value="72" id="ctrl_declick_strength" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Oda Yankısı Kurutucu (De-Reverb)</span>
+            <span class="fx-val" id="val_dereverb_strength">22%</span>
+          </div>
+          <p class="fx-hint">Yalıtımsız oda yankısını ve kutu akustiğini sıkılaştırır.</p>
+          <input type="range" min="0" max="100" step="1" value="22" id="ctrl_dereverb_strength" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Elektrik Dip Uğultusu (Hum)</span>
+          </div>
+          <select id="ctrl_dehum_mode" class="studio-select full-w">
+            <option value="50hz" selected>50 Hz Otomatik Şebeke Kesici</option>
+            <option value="60hz">60 Hz Otomatik Şebeke Kesici</option>
+            <option value="off">Kapalı</option>
+          </select>
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>De-Esser (Sert "S / Ş / Ç" Yumuşatma)</span>
+            <span class="fx-val" id="val_deesser">40%</span>
+          </div>
+          <input type="range" min="0" max="100" step="1" value="40" id="ctrl_deesser" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Spektral gürültü azaltma</span>
+            <span class="fx-val" id="val_spectral_denoise">0%</span>
+          </div>
+          <input type="range" min="0" max="100" step="1" value="0" id="ctrl_spectral_denoise" class="studio-slider" />
+        </div>
+      </div>
+
+      <!-- TAB 2: Vocal Rider, Studio EQ, Compressor & Mastering -->
+      <div class="fx-pane" id="fxPaneEq">
+        <div class="fx-card highlight-card">
+          <div class="fx-card-title">
+            <span>Otomatik Ses Dengeleyici (Vocal Rider)</span>
+            <span class="fx-val" id="val_vocal_rider">50%</span>
+          </div>
+          <p class="fx-hint">Boşlukları yükseltmeden kısık ve yüksek cümleleri aynı seviyede buluşturur.</p>
+          <input type="range" min="0" max="100" step="1" value="50" id="ctrl_vocal_rider" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Alt Uğultu Kesici (Low-Cut)</span>
+            <span class="fx-val" id="val_low_cut_hz">75 Hz</span>
+          </div>
+          <input type="range" min="20" max="180" step="5" value="75" id="ctrl_low_cut_hz" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Ses Gövdesi & Sıcaklık (155 Hz)</span>
+            <span class="fx-val" id="val_eq_warmth_db">+1.3 dB</span>
+          </div>
+          <input type="range" min="-12" max="12" step="0.5" value="1.3" id="ctrl_eq_warmth_db" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Oda Boğukluğu Kesici (360 Hz)</span>
+            <span class="fx-val" id="val_eq_mud_cut_db">-1.4 dB</span>
+          </div>
+          <input type="range" min="-12" max="6" step="0.5" value="-1.4" id="ctrl_eq_mud_cut_db" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Konuşma Netliği (Presence 3.3kHz)</span>
+            <span class="fx-val" id="val_eq_presence_db">+1.0 dB</span>
+          </div>
+          <input type="range" min="-12" max="12" step="0.5" value="1.0" id="ctrl_eq_presence_db" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Stüdyo Parlaklığı (Air 10.5kHz)</span>
+            <span class="fx-val" id="val_eq_air_db">+0.6 dB</span>
+          </div>
+          <input type="range" min="-12" max="12" step="0.5" value="0.6" id="ctrl_eq_air_db" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Stüdyo Vokal Kompresör</span>
+            <span class="fx-val" id="val_compressor_amount">36%</span>
+          </div>
+          <input type="range" min="0" max="100" step="1" value="36" id="ctrl_compressor_amount" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Yayın Ses Seviyesi (LUFS Mastering)</span>
+          </div>
+          <select id="ctrl_target_lufs" class="studio-select full-w">
+            <option value="-14">-14 LUFS (YouTube / Yüksek & Net)</option>
+            <option value="-16" selected>-16 LUFS (Podcast Stüdyo Standardı)</option>
+            <option value="-15">-15 LUFS (Belgesel / Radyo)</option>
+            <option value="-18">-18 LUFS (Doğal Dinamik)</option>
+            <option value="0">Kapalı (Orijinal Ses Yüksekliği)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TAB 3: Reverb (Yankı), Echo, Chorus, Pitch -->
+      <div class="fx-pane" id="fxPaneFx">
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Stüdyo Yankı (Reverb) Miktarı</span>
+            <span class="fx-val" id="val_reverb_mix">0%</span>
+          </div>
+          <input type="range" min="0" max="100" step="1" value="0" id="ctrl_reverb_mix" class="studio-slider" />
+
+          <div class="sub-sliders">
+            <div class="fx-sub-row">
+              <span>Oda Boyutu</span>
+              <span id="val_reverb_room">40%</span>
+            </div>
+            <input type="range" min="5" max="100" step="1" value="40" id="ctrl_reverb_room" class="studio-slider" />
+
+            <div class="fx-sub-row">
+              <span>Yankı Yumuşaklığı (Damping)</span>
+              <span id="val_reverb_damping">60%</span>
+            </div>
+            <input type="range" min="0" max="100" step="1" value="60" id="ctrl_reverb_damping" class="studio-slider" />
+          </div>
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Eko (Stereo Delay) Miktarı</span>
+            <span class="fx-val" id="val_echo_mix">0%</span>
+          </div>
+          <input type="range" min="0" max="100" step="1" value="0" id="ctrl_echo_mix" class="studio-slider" />
+
+          <div class="sub-sliders">
+            <div class="fx-sub-row">
+              <span>Gecikme Süresi</span>
+              <span id="val_echo_ms">240 ms</span>
+            </div>
+            <input type="range" min="40" max="1000" step="10" value="240" id="ctrl_echo_ms" class="studio-slider" />
+
+            <div class="fx-sub-row">
+              <span>Tekrar Sayısı (Feedback)</span>
+              <span id="val_echo_feedback">28%</span>
+            </div>
+            <input type="range" min="0" max="85" step="1" value="28" id="ctrl_echo_feedback" class="studio-slider" />
+          </div>
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Ses Dolgunlaştırıcı (Chorus)</span>
+            <span class="fx-val" id="val_chorus_mix">0%</span>
+          </div>
+          <input type="range" min="0" max="100" step="1" value="0" id="ctrl_chorus_mix" class="studio-slider" />
+        </div>
+
+        <div class="fx-card">
+          <div class="fx-card-title">
+            <span>Ses Tonu (Pitch Kalın/İnce)</span>
+            <span class="fx-val" id="val_pitch_semitones">0.0 st</span>
+          </div>
+          <input type="range" min="-12" max="12" step="0.5" value="0" id="ctrl_pitch_semitones" class="studio-slider" />
+        </div>
+      </div>
+
+      <div class="fx-footer">
+        <button class="btn-apply-fx" id="btnApplyCustomFx" disabled title="Ayarları tüm kayda uygular (AI önbelleği sayesinde efekt değişimleri anında uygulanır!)">
+          ⚡ Tümüne Uygula
+        </button>
+        <button class="btn-region-fx" id="btnApplyRegionFx" disabled title="Mevcut efekt/AI ayarlarını YALNIZCA dalga formunda seçtiğiniz aralığa uygular!">
+          🎯 Seçime
+        </button>
+        <button class="btn-reset-fx" id="btnResetFx" title="Aktif profil varsayılanlarına dön">Sıfırla</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- BATCH PROCESSING VIEW -->
+  <section class="batch-stage" id="viewBatch" style="display:none">
+    <div class="batch-container">
+      <div class="batch-header">
+        <div>
+          <h2>📦 Toplu Ses & Video Temizleme (Batch Stüdyo)</h2>
+          <p>Birden fazla podcast bölümünü veya YouTube videosunu tek seferde seçtiğiniz AI profiliyle otomatik temizleyin.</p>
+        </div>
+        <div class="batch-controls">
+          <button class="tool-btn primary-subtle" id="btnBatchAddFiles">+ Dosya / Video Ekle</button>
+          <button class="tool-btn" id="btnBatchClear">Listeyi Temizle</button>
+        </div>
+      </div>
+
+      <div class="batch-settings-bar">
+        <div class="b-field">
+          <label>Temizleme Profili</label>
+          <select id="batchPresetSelect" class="studio-select"></select>
+        </div>
+        <div class="b-field">
+          <label>Çıktı Formatı</label>
+          <select id="batchFormatSelect" class="studio-select">
+            <option value="wav">WAV (24-Bit Stüdyo)</option>
+            <option value="mp3">MP3 (320 kbps)</option>
+            <option value="flac">FLAC (Kayıpsız)</option>
+            <option value="mp4">MP4 (Videolarda Temiz Sesi Videoya Göm)</option>
+          </select>
+        </div>
+        <div class="b-field grow">
+          <label>Kayıt Klasörü</label>
+          <div class="dir-picker">
+            <input type="text" id="batchOutputDir" placeholder="Çıktı klasörü seçin..." readonly />
+            <button class="mini-btn" id="btnBatchPickDir">Klasör Seç</button>
+          </div>
+        </div>
+        <button class="btn-magic-clean batch-run-btn" id="btnBatchStart">
+          ✦ TOPLU TEMİZLEMEYİ BAŞLAT
+        </button>
+      </div>
+
+      <div class="batch-list-wrap" id="batchListWrap">
+        <div class="batch-empty" id="batchEmptyState">
+          Henüz dosya eklenmedi. <b>"+ Dosya / Video Ekle"</b> butonuna tıklayarak birden fazla ses veya video seçebilirsiniz.
+        </div>
+        <table class="batch-table" id="batchTable" style="display:none">
+          <thead>
+            <tr>
+              <th>Dosya Adı</th>
+              <th>Durum</th>
+              <th>Dip Ses İyileşmesi</th>
+              <th>Çıktı LUFS</th>
+              <th>Süre</th>
+            </tr>
+          </thead>
+          <tbody id="batchTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE MICROPHONE RECORDING MODAL -->
+  <div class="modal-backdrop" id="recorderModal" style="display:none">
+    <div class="recorder-dialog">
+      <div class="rec-header">
+        <h3>🔴 Stüdyo Mikrofon Kaydı (48 kHz Kayıpsız WAV)</h3>
+        <button class="icon-btn" id="btnCloseRecorder">✕</button>
+      </div>
+      <div class="rec-body">
+        <label class="rec-label">Mikrofon Girişi Seçin:</label>
+        <select id="micDeviceSelect" class="studio-select full-w"></select>
+
+        <div class="rec-visualizer-box">
+          <canvas id="recWaveCanvas" width="520" height="120"></canvas>
+          <div class="rec-timer" id="recTimerText">00:00.0</div>
+        </div>
+
+        <div class="rec-meter-wrap">
+          <span>Giriş Seviyesi:</span>
+          <div class="rec-meter-bar"><div class="rec-meter-fill" id="recMeterFill"></div></div>
+        </div>
+
+        <p class="rec-tip">
+          İpucu: Kayıt başlarken 1 saniye sessiz kalıp normal ses tonunuzla konuşun. Kayıttan sonra dip sesi ve nefes gürültüsünü azaltabilirsiniz.
+        </p>
+      </div>
+      <div class="rec-footer">
+        <button class="rec-action-btn start" id="btnStartRec">● Kaydı Başlat</button>
+        <button class="rec-action-btn stop" id="btnStopRec" style="display:none">■ Kaydı Bitir ve Stüdyoya Aktar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVE CUSTOM PRESET MODAL -->
+  <div class="modal-backdrop" id="savePresetModal" style="display:none">
+    <div class="recorder-dialog small-dialog">
+      <div class="rec-header">
+        <h3>💾 Özel Stüdyo Profili Kaydet</h3>
+        <button class="icon-btn" id="btnCloseSavePreset">✕</button>
+      </div>
+      <div class="rec-body">
+        <label class="rec-label">Profil Adı:</label>
+        <input type="text" id="customPresetNameInput" class="studio-text-input" placeholder="Örn: Benim Belgesel Mikrofonum" maxlength="40" />
+        <label class="rec-label">Kısa Açıklama (İsteğe Bağlı):</label>
+        <input type="text" id="customPresetDescInput" class="studio-text-input" placeholder="Örn: Nefesler kısık, sıcak bas ve -14 LUFS" maxlength="90" />
+      </div>
+      <div class="rec-footer">
+        <button class="tool-btn" id="btnCancelSavePreset">İptal</button>
+        <button class="rec-action-btn stop" id="btnConfirmSavePreset">✓ Profili Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

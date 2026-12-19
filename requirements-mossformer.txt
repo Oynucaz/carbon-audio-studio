@@ -1,0 +1,19 @@
+# Windows x64; Python 3.12 recommended for ClearVoice's NumPy < 2 constraint.
+# Install a matched PyTorch CPU stack first (see docs/MODELS.md).
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
+python-multipart==0.0.37
+numpy==1.26.4
+scipy==1.16.3
+soundfile==0.12.1
+pillow==13.0.0
+pyloudnorm==0.2.0
+pedalboard==0.9.26
+noisereduce==3.0.3
+onnxruntime==1.32.0
+sherpa-onnx==2.0.4
+torch==2.8.0
+torchaudio==2.8.0
+torchvision==0.23.0
+clearvoice==0.1.2

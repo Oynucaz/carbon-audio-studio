@@ -1,0 +1,15 @@
+{
+  "name": "carbon-audio-studio",
+  "version": "1.0.0",
+  "description": "Windows için yerel dip ses temizleme ve ses düzenleme programı",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "electron": "45.8.2"
+  },
+  "author": "Oynucaz TV",
+  "license": "MIT",
+  "private": true
+}

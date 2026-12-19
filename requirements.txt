@@ -1,0 +1,14 @@
+# Windows x64, Python 3.13. Optional ClearVoice setup: docs/MODELS.md
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
+python-multipart==0.0.37
+numpy==2.5.5
+scipy==1.18.1
+soundfile==0.14.0
+pillow==13.0.0
+pyloudnorm==0.2.0
+pedalboard==0.9.26
+noisereduce==3.0.3
+onnxruntime==1.32.0
+sherpa-onnx==2.0.4
